@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:encrypt/encrypt.dart' as enc;
 import 'package:extr_system_core/extr_system_core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,7 +22,9 @@ void main() {
     final store = MemoryExtrKeyStore();
     final legacyKey = Uint8List.fromList(List<int>.generate(32, (i) => i));
     final iv = enc.IV.fromSecureRandom(12);
-    final box = enc.Encrypter(enc.AES(enc.Key(legacyKey), mode: enc.AESMode.gcm));
+    final box = enc.Encrypter(
+      enc.AES(enc.Key(legacyKey), mode: enc.AESMode.gcm),
+    );
     final encrypted =
         'EXTR1.${iv.base64}.${box.encrypt('legacy compatible', iv: iv).base64}';
     final migrated = ExtrSecurityEngine(
@@ -33,22 +37,176 @@ void main() {
     expect(await store.read('extr_system.security.legacy.v1'), legacyKey);
   });
 
-  test('invalid envelopes are rejected instead of treated as plaintext', () async {
-    final engine = ExtrSecurityEngine(
-      moduleId: 'test',
-      keyStore: MemoryExtrKeyStore(),
-    );
+  test(
+    'invalid envelopes are rejected instead of treated as plaintext',
+    () async {
+      final engine = ExtrSecurityEngine(
+        moduleId: 'test',
+        keyStore: MemoryExtrKeyStore(),
+      );
 
-    expect(
-      () => engine.openText('EXTR1.invalid'),
-      throwsA(isA<ExtrSecurityException>()),
-    );
-  });
+      expect(
+        () => engine.openText('EXTR1.invalid'),
+        throwsA(isA<ExtrSecurityException>()),
+      );
+    },
+  );
 
   test('SHA-256 is deterministic', () {
     expect(
       ExtrSha256.text('hello'),
       '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824',
+    );
+  });
+
+  test('handoff envelopes detect tampering', () {
+    final envelope = ExtrHandoffEnvelope(
+      source: 'qretc',
+      target: 'nodepad',
+      type: 'document',
+      payload: {'text': 'Árvíztűrő'},
+    );
+    expect(
+      ExtrHandoffEnvelope.fromBytes(envelope.toBytes()).payload['text'],
+      'Árvíztűrő',
+    );
+    final tampered = Uint8List.fromList(envelope.toBytes())..[20] ^= 1;
+    expect(
+      () => ExtrHandoffEnvelope.fromBytes(tampered),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('archive contains report and manifest', () {
+    final archive = ExtrArchive.create(
+      report: Uint8List.fromList([1, 2, 3]),
+      files: {
+        'attachments/a.bin': Uint8List.fromList([4, 5]),
+      },
+    );
+    final decoded = ZipDecoder().decodeBytes(archive);
+    expect(decoded.findFile('report.pdf'), isNotNull);
+    expect(decoded.findFile('manifest.json'), isNotNull);
+    expect(decoded.findFile('attachments/a.bin'), isNotNull);
+    expect(
+      ExtrArchive.extractAndVerify(archive)['attachments/a.bin'],
+      orderedEquals([4, 5]),
+    );
+  });
+
+  test('attachment summary counts split pages separately', () {
+    final summary = ExtrAttachmentSummary.from([
+      ExtrAttachment(
+        id: 'a',
+        fileName: 'receipt.jpg',
+        bytes: Uint8List.fromList([1]),
+        kind: ExtrAttachmentKind.image,
+        splitParts: const [
+          ExtrDocumentPart(index: 1, total: 2, label: '1 / 2'),
+          ExtrDocumentPart(index: 2, total: 2, label: '2 / 2'),
+        ],
+      ),
+    ]);
+    expect(summary.originalDocuments, 1);
+    expect(summary.splitParts, 2);
+    expect(summary.attachmentPages, 2);
+  });
+
+  test('diagnostics redact sensitive keys but retain safe values', () {
+    final diagnostics = ExtrDiagnostics.collect(
+      moduleId: 'test',
+      version: '0.3.0',
+      entries: const [
+        ExtrDiagnosticEntry('password', 'do-not-export'),
+        ExtrDiagnosticEntry('platformLabel', 'Linux'),
+      ],
+    );
+    final json = diagnostics.toJson();
+    final entries = json['entries']! as Map<String, Object?>;
+    expect(entries['password'], '[REDACTED]');
+    expect(entries['platformLabel'], 'Linux');
+    expect(json['checksum'], isNotEmpty);
+  });
+
+  test('archive rejects traversal paths before creating output', () {
+    expect(
+      () => ExtrArchive.create(
+        report: Uint8List.fromList([1]),
+        files: {
+          '../outside.txt': Uint8List.fromList([2]),
+        },
+      ),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('storage writes atomically and reports unreferenced files', () async {
+    final root = await Directory.systemTemp.createTemp('extr-core-storage-');
+    addTearDown(() => root.delete(recursive: true));
+    final storage = ExtrStorage(moduleId: 'test', root: root);
+    await storage.writeAtomic('data/value.txt', [1, 2, 3]);
+    final target = await storage.file('data/value.txt');
+    final orphan = await storage.file('data/orphan.tmp');
+    await orphan.writeAsBytes([9]);
+
+    expect(await target.readAsBytes(), orderedEquals([1, 2, 3]));
+    expect(
+      (await storage.findOrphans(referencedPaths: const ['data/value.txt']))
+          .map((file) => file.path)
+          .any((path) => path.endsWith('orphan.tmp')),
+      isTrue,
+    );
+  });
+
+  test('backup restore validates the module identity', () {
+    final backup = ExtrBackup.create(
+      moduleId: 'calendar',
+      files: {
+        'events.json': Uint8List.fromList([1, 2]),
+      },
+    );
+    expect(ExtrBackup.metadata('calendar')['kind'], 'extr-backup');
+    expect(
+      () => ExtrBackup.restore(backup, moduleId: 'notepad'),
+      throwsA(isA<FormatException>()),
+    );
+    expect(
+      ExtrBackup.restore(backup, moduleId: 'calendar')['events.json'],
+      orderedEquals([1, 2]),
+    );
+  });
+
+  test('document variants keep checksums and original identity', () {
+    final original = ExtrDocumentVariant(
+      kind: ExtrDocumentVariantKind.original,
+      bytes: Uint8List.fromList([7, 8, 9]),
+    );
+    final record = ExtrDocumentRecord(
+      id: 'doc-1',
+      fileName: 'receipt.png',
+      original: original,
+      ocr: ExtrDocumentVariant(
+        kind: ExtrDocumentVariantKind.ocr,
+        bytes: Uint8List.fromList([1, 2]),
+      ),
+    );
+    expect(record.hasOriginal, isTrue);
+    expect(record.ocr?.checksum, ExtrSha256.bytes(Uint8List.fromList([1, 2])));
+    expect(original.checksum, ExtrSha256.bytes(Uint8List.fromList([7, 8, 9])));
+  });
+
+  test('tampered archive bytes are rejected by verification', () {
+    final archive = ExtrArchive.create(
+      report: Uint8List.fromList([1, 2, 3]),
+      files: {
+        'data.txt': Uint8List.fromList([4, 5, 6]),
+      },
+    );
+    final tampered = Uint8List.fromList(archive);
+    tampered[tampered.length ~/ 2] ^= 1;
+    expect(
+      () => ExtrArchive.extractAndVerify(tampered),
+      throwsA(anyOf(isA<FormatException>(), isA<ArchiveException>())),
     );
   });
 }

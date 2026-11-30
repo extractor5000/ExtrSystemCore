@@ -42,11 +42,12 @@ final class ExtrSecurityEngine {
   Future<Uint8List> sealBytes(Uint8List plaintext) async {
     final key = await _ensureKey();
     final iv = enc.IV.fromSecureRandom(12);
-    final encrypted = enc.Encrypter(enc.AES(enc.Key(key), mode: enc.AESMode.gcm))
-        .encryptBytes(plaintext, iv: iv);
-    return Uint8List.fromList(utf8.encode(
-      '$currentPrefix$moduleId.1.${iv.base64}.${encrypted.base64}',
-    ));
+    final encrypted = enc.Encrypter(
+      enc.AES(enc.Key(key), mode: enc.AESMode.gcm),
+    ).encryptBytes(plaintext, iv: iv);
+    return Uint8List.fromList(
+      utf8.encode('$currentPrefix$moduleId.1.${iv.base64}.${encrypted.base64}'),
+    );
   }
 
   Future<Uint8List> openBytes(Uint8List stored) async {
@@ -60,7 +61,9 @@ final class ExtrSecurityEngine {
     }
     final parts = text.split('.');
     if (parts.length != 5 || parts[1] != moduleId || parts[2] != '1') {
-      throw const ExtrSecurityException('Invalid or foreign encryption envelope.');
+      throw const ExtrSecurityException(
+        'Invalid or foreign encryption envelope.',
+      );
     }
     try {
       final box = enc.Encrypter(enc.AES(enc.Key(key), mode: enc.AESMode.gcm));
@@ -80,7 +83,9 @@ final class ExtrSecurityEngine {
   ) async {
     await _ensureKey();
     final replacement = enc.Key.fromSecureRandom(_keyLength).bytes;
-    final newBox = enc.Encrypter(enc.AES(enc.Key(replacement), mode: enc.AESMode.gcm));
+    final newBox = enc.Encrypter(
+      enc.AES(enc.Key(replacement), mode: enc.AESMode.gcm),
+    );
     final reencrypted = <({String name, Uint8List value})>[];
     for (final value in values) {
       final plain = await openBytes(value.value);
@@ -88,9 +93,11 @@ final class ExtrSecurityEngine {
       final encrypted = newBox.encryptBytes(plain, iv: iv);
       reencrypted.add((
         name: value.name,
-        value: Uint8List.fromList(utf8.encode(
-          '$currentPrefix$moduleId.1.${iv.base64}.${encrypted.base64}',
-        )),
+        value: Uint8List.fromList(
+          utf8.encode(
+            '$currentPrefix$moduleId.1.${iv.base64}.${encrypted.base64}',
+          ),
+        ),
       ));
     }
     await keyStore.write(_keyName, Uint8List.fromList(replacement));
@@ -130,12 +137,16 @@ final class ExtrSecurityEngine {
     }
     try {
       final box = enc.Encrypter(enc.AES(enc.Key(key), mode: enc.AESMode.gcm));
-      return Uint8List.fromList(box.decryptBytes(
-        enc.Encrypted.fromBase64(envelope.substring(split + 1)),
-        iv: enc.IV.fromBase64(envelope.substring(0, split)),
-      ));
+      return Uint8List.fromList(
+        box.decryptBytes(
+          enc.Encrypted.fromBase64(envelope.substring(split + 1)),
+          iv: enc.IV.fromBase64(envelope.substring(0, split)),
+        ),
+      );
     } on Object catch (error) {
-      throw ExtrSecurityException('Legacy authenticated decryption failed: $error');
+      throw ExtrSecurityException(
+        'Legacy authenticated decryption failed: $error',
+      );
     }
   }
 }

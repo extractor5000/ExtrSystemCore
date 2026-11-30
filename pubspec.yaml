@@ -1,17 +1,20 @@
 name: extr_system_core
 description: Shared offline security and integrity infrastructure for the ExtrSystem ecosystem.
 publish_to: none
-version: 0.1.0
+version: 0.3.0
 
 environment:
   sdk: ^3.14.0
 
 dependencies:
+  archive: ^4.0.7
   crypto: ^3.0.7
   encrypt: ^5.0.3
   flutter:
     sdk: flutter
   flutter_secure_storage: ^11.2.0
+  path_provider: ^2.1.5
+  pdf: ^3.13.1
 
 dev_dependencies:
   flutter_test:

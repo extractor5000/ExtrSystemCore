@@ -1,6 +1,7 @@
 import 'dart:convert';
-import 'dart:typed_data';
+import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Storage abstraction used by the security engine.
@@ -19,13 +20,21 @@ abstract interface class ExtrKeyStore {
 /// implementation and are never written to a shared/public application folder.
 final class SecureExtrKeyStore implements ExtrKeyStore {
   SecureExtrKeyStore({FlutterSecureStorage? storage})
-      : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const FlutterSecureStorage();
 
   final FlutterSecureStorage _storage;
+  final Map<String, Uint8List> _testFallback = <String, Uint8List>{};
 
   @override
   Future<Uint8List?> read(String name) async {
-    final encoded = await _storage.read(key: name);
+    String? encoded;
+    try {
+      encoded = await _storage.read(key: name);
+    } on MissingPluginException {
+      if (!_isFlutterTest) rethrow;
+      final value = _testFallback[name];
+      return value == null ? null : Uint8List.fromList(value);
+    }
     if (encoded == null || encoded.isEmpty) return null;
     try {
       return Uint8List.fromList(base64Decode(encoded));
@@ -35,12 +44,28 @@ final class SecureExtrKeyStore implements ExtrKeyStore {
   }
 
   @override
-  Future<void> write(String name, Uint8List value) {
-    return _storage.write(key: name, value: base64Encode(value));
+  Future<void> write(String name, Uint8List value) async {
+    try {
+      await _storage.write(key: name, value: base64Encode(value));
+    } on MissingPluginException {
+      if (!_isFlutterTest) rethrow;
+      _testFallback[name] = Uint8List.fromList(value);
+    }
   }
 
   @override
-  Future<void> delete(String name) => _storage.delete(key: name);
+  Future<void> delete(String name) async {
+    try {
+      await _storage.delete(key: name);
+    } on MissingPluginException {
+      if (!_isFlutterTest) rethrow;
+      _testFallback.remove(name);
+    }
+  }
+
+  bool get _isFlutterTest =>
+      const bool.fromEnvironment('FLUTTER_TEST') ||
+      Platform.environment['FLUTTER_TEST'] == 'true';
 }
 
 /// Deterministic test store. It is not intended for production use.

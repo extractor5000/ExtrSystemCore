@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -7,7 +8,8 @@ import 'package:crypto/crypto.dart';
 abstract final class ExtrSha256 {
   static String bytes(Uint8List value) => sha256.convert(value).toString();
 
-  static String text(String value) => sha256.convert(value.codeUnits).toString();
+  static String text(String value) =>
+      sha256.convert(utf8.encode(value)).toString();
 
   static Future<String> file(File file) async {
     final sink = _DigestSink();
