@@ -1,0 +1,55 @@
+import 'dart:typed_data';
+
+import 'package:pdf_manipulator/pdf_manipulator.dart';
+
+/// Native PDF page operations shared by the Shell and standalone modules.
+///
+/// This adapter preserves PDF pages as PDF pages. It never rasterizes a PDF
+/// attachment into an image, so page geometry, text, links and vector content
+/// remain native in the resulting document.
+abstract final class ExtrPdfPageImport {
+  /// Reads the actual page count from a PDF byte sequence.
+  static Future<int> pageCount(Uint8List pdfBytes) async {
+    _requirePdf(pdfBytes);
+    final engine = Pdf();
+    try {
+      final info = await engine.info(PdfInput(MemorySource(pdfBytes)));
+      return info.pageCount;
+    } finally {
+      await engine.dispose();
+    }
+  }
+
+  /// Appends every native page from [attachmentBytes] to [documentBytes].
+  static Future<Uint8List> appendPdfPages({
+    required Uint8List documentBytes,
+    required Uint8List attachmentBytes,
+  }) async {
+    _requirePdf(documentBytes);
+    _requirePdf(attachmentBytes);
+
+    final engine = Pdf();
+    final output = MemorySink();
+    try {
+      await engine.rewrite(PdfInput(MemorySource(documentBytes)), output, (
+        editor,
+      ) async {
+        await editor.appendPages(PdfInput(MemorySource(attachmentBytes)));
+      });
+      return output.takeBytes();
+    } finally {
+      await engine.dispose();
+    }
+  }
+
+  static void _requirePdf(Uint8List bytes) {
+    if (bytes.length < 5 ||
+        bytes[0] != 0x25 ||
+        bytes[1] != 0x50 ||
+        bytes[2] != 0x44 ||
+        bytes[3] != 0x46 ||
+        bytes[4] != 0x2D) {
+      throw const FormatException('Érvénytelen PDF-bájtsorozat.');
+    }
+  }
+}

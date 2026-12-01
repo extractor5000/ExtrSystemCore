@@ -445,6 +445,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.13.1"
+  pdf_manipulator:
+    dependency: "direct main"
+    description:
+      name: pdf_manipulator
+      sha256: ee4b825dc1960d0932b0b1c35862fda0db84aebe43e4822c04680430315d4af5
+      url: "https://pub.dev"
+    source: hosted
+    version: "6.0.2"
   petitparser:
     dependency: transitive
     description:
