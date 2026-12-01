@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 abstract final class ExtrLook {
   static const garnet = Color(0xFF8E1B3A);
   static const cobalt = Color(0xFF1D4E89);
+  static const violet = garnet;
   static const ink = Color(0xFF12141C);
 
   static ThemeData light({Color seed = garnet}) =>
@@ -75,6 +76,9 @@ abstract final class ExtrLook {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         side: BorderSide.none,
       ),
+      dividerTheme: DividerThemeData(
+        color: scheme.outlineVariant.withValues(alpha: 0.5),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: scheme.surfaceContainerHighest.withValues(
@@ -83,6 +87,12 @@ abstract final class ExtrLook {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.45),
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -105,6 +115,13 @@ abstract final class ExtrLook {
           ),
         ),
       ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         elevation: 0,
         highlightElevation: 0,
@@ -119,7 +136,12 @@ abstract final class ExtrLook {
       dialogTheme: DialogThemeData(
         shape: RoundedRectangleBorder(borderRadius: radius),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(showDragHandle: true),
+      bottomSheetTheme: const BottomSheetThemeData(
+        showDragHandle: true,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+      ),
       navigationBarTheme: NavigationBarThemeData(
         height: 68,
         indicatorShape: RoundedRectangleBorder(
@@ -128,6 +150,21 @@ abstract final class ExtrLook {
         labelTextStyle: WidgetStatePropertyAll(
           text.labelMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
+      ),
+      expansionTileTheme: ExpansionTileThemeData(
+        shape: RoundedRectangleBorder(borderRadius: radius),
+        collapsedShape: RoundedRectangleBorder(borderRadius: radius),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+          TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.macOS: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+        },
       ),
     );
   }
