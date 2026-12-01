@@ -49,6 +49,7 @@ final class ExtrAttachment {
     required this.bytes,
     required this.kind,
     this.splitParts = const <ExtrDocumentPart>[],
+    this.nativePdfPageCount,
   }) : checksum = ExtrSha256.bytes(bytes);
 
   final String id;
@@ -57,9 +58,11 @@ final class ExtrAttachment {
   final ExtrAttachmentKind kind;
   final String checksum;
   final List<ExtrDocumentPart> splitParts;
+  final int? nativePdfPageCount;
 
   bool get isSplit => splitParts.isNotEmpty;
-  int get pdfPageCount => isSplit ? splitParts.length : 1;
+  int get pdfPageCount =>
+      isSplit ? splitParts.length : (nativePdfPageCount ?? 1);
 }
 
 final class ExtrDocumentPart {
