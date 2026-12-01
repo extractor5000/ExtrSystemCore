@@ -37,10 +37,11 @@ abstract final class ExtrPdfEngine {
     required String moduleId,
     required Iterable<String> lines,
     ExtrPdfProfile profile = ExtrPdfProfile.standard,
+    ExtrPdfTemplate template = ExtrPdfTemplate.generic,
     ExtrPdfOrientation orientation = ExtrPdfOrientation.portrait,
     pw.ThemeData? theme,
   }) async {
-    final design = ExtrPdfDesign(profile: profile);
+    final design = ExtrPdfDesign(profile: profile, template: template);
     final document = pw.Document(
       title: title,
       creator: 'ExtrSystem',
@@ -92,7 +93,13 @@ abstract final class ExtrPdfEngine {
       crossAxisAlignment: pw.CrossAxisAlignment.end,
       children: [
         pw.Expanded(child: pw.Text(title, style: design.title)),
-        pw.Text(moduleId, style: design.caption),
+        pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.end,
+          children: [
+            pw.Text(design.templateSpec.label, style: design.caption),
+            pw.Text(moduleId, style: design.caption),
+          ],
+        ),
       ],
     ),
   );

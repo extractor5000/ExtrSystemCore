@@ -296,4 +296,31 @@ void main() {
       expect(source, contains('/Type/FontDescriptor'));
     },
   );
+
+  test(
+    'shared PDF template catalog has a stable contract for every consumer',
+    () {
+      final templates = ExtrPdfTemplate.values
+          .map(ExtrPdfTemplateSpec.forTemplate)
+          .toList();
+      final ids = templates.map((template) => template.id).toSet();
+
+      expect(templates, hasLength(10));
+      expect(ids, hasLength(10));
+      expect(
+        ids,
+        containsAll(<String>[
+          'shell-status',
+          'sub-vaults',
+          'qretc-scan',
+          'nodepad-notes',
+          'calendar-agenda',
+          'calc-report',
+          'infonet-report',
+          'copy-scratch-archive',
+          'feedback-report',
+        ]),
+      );
+    },
+  );
 }
