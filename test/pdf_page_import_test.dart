@@ -35,4 +35,17 @@ void main() {
     expect(await ExtrPdfPageImport.pageCount(merged), 3);
     expect(merged.sublist(0, 5), <int>[37, 80, 68, 70, 45]);
   });
+
+  test('rejects empty and oversized input before native processing', () {
+    expect(
+      () => ExtrInputPolicy.validateBytes(Uint8List(0)),
+      throwsA(isA<FormatException>()),
+    );
+    expect(
+      () => ExtrInputPolicy.validateBytes(
+        Uint8List(ExtrInputPolicy.maxImportBytes + 1),
+      ),
+      throwsA(isA<FormatException>()),
+    );
+  });
 }

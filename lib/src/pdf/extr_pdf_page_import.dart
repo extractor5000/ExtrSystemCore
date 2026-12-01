@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:pdf_manipulator/pdf_manipulator.dart';
 
+import '../documents/extr_input_policy.dart';
+
 /// Native PDF page operations shared by the Shell and standalone modules.
 ///
 /// This adapter preserves PDF pages as PDF pages. It never rasterizes a PDF
@@ -10,6 +12,7 @@ import 'package:pdf_manipulator/pdf_manipulator.dart';
 abstract final class ExtrPdfPageImport {
   /// Reads the actual page count from a PDF byte sequence.
   static Future<int> pageCount(Uint8List pdfBytes) async {
+    ExtrInputPolicy.validateBytes(pdfBytes, label: 'A PDF-bemenet');
     _requirePdf(pdfBytes);
     final engine = Pdf();
     try {
@@ -25,6 +28,8 @@ abstract final class ExtrPdfPageImport {
     required Uint8List documentBytes,
     required Uint8List attachmentBytes,
   }) async {
+    ExtrInputPolicy.validateBytes(documentBytes, label: 'A dokumentum-PDF');
+    ExtrInputPolicy.validateBytes(attachmentBytes, label: 'A melléklet-PDF');
     _requirePdf(documentBytes);
     _requirePdf(attachmentBytes);
 
