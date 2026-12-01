@@ -39,6 +39,29 @@ void main() {
     expect(await store.read('extr_system.security.legacy.v1'), legacyKey);
   });
 
+  test('key rotation re-encrypts values and retires the old key', () async {
+    final engine = ExtrSecurityEngine(
+      moduleId: 'rotation',
+      keyStore: MemoryExtrKeyStore(),
+    );
+    final original = await engine.sealText('rotációs adat');
+
+    final rotated = await engine.rotateKey([
+      (name: 'notes', value: Uint8List.fromList(utf8.encode(original))),
+    ]);
+
+    expect(rotated, hasLength(1));
+    expect(rotated.single.name, 'notes');
+    expect(
+      await engine.openText(utf8.decode(rotated.single.value)),
+      'rotációs adat',
+    );
+    expect(
+      () => engine.openText(original),
+      throwsA(isA<ExtrSecurityException>()),
+    );
+  });
+
   test(
     'invalid envelopes are rejected instead of treated as plaintext',
     () async {
