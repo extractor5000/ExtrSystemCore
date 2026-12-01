@@ -346,4 +346,29 @@ void main() {
       );
     },
   );
+
+  test('consumer PDF templates expose complete visual token sets', () {
+    final consumers = ExtrPdfTemplate.values
+        .where((template) => template != ExtrPdfTemplate.generic)
+        .map(ExtrPdfTemplateSpec.forTemplate)
+        .toList(growable: false);
+
+    expect(consumers, hasLength(9));
+    expect(
+      consumers.every((template) => template.label.trim().isNotEmpty),
+      isTrue,
+    );
+    expect(
+      consumers.every((template) => template.accent != template.softFill),
+      isTrue,
+    );
+    expect(
+      consumers.map((template) => template.accent.toInt()).toSet(),
+      hasLength(9),
+    );
+    expect(
+      consumers.map((template) => template.softFill.toInt()).toSet(),
+      hasLength(greaterThanOrEqualTo(8)),
+    );
+  });
 }
