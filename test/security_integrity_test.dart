@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -244,4 +245,40 @@ void main() {
     expect(find.byType(ExtrCard), findsOneWidget);
     expect(find.bySemanticsLabel('Sikeres'), findsOneWidget);
   });
+
+  test(
+    'shared PDF engine preserves profiles, orientation and pagination',
+    () async {
+      final lines = [
+        'Long PDF content for the shared engine',
+        ...List<String>.filled(
+          140,
+          'Multi-page validation line without attachments.',
+        ),
+      ];
+      final portrait = await ExtrPdfEngine.report(
+        title: 'PDF validation',
+        moduleId: 'core',
+        lines: lines,
+        profile: ExtrPdfProfile.standard,
+      );
+      final landscape = await ExtrPdfEngine.report(
+        title: 'PDF validation',
+        moduleId: 'core',
+        lines: lines,
+        profile: ExtrPdfProfile.compact,
+        orientation: ExtrPdfOrientation.landscape,
+      );
+      final portraitText = latin1.decode(portrait, allowInvalid: true);
+
+      expect(latin1.decode(portrait, allowInvalid: true), startsWith('%PDF'));
+      expect(latin1.decode(landscape, allowInvalid: true), startsWith('%PDF'));
+      expect(portraitText, contains('/Type/Page'));
+      expect(
+        RegExp(r'/Type/Page\b').allMatches(portraitText).length,
+        greaterThan(1),
+      );
+      expect(landscape.length, isNot(portrait.length));
+    },
+  );
 }
