@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 import 'package:encrypt/encrypt.dart' as enc;
 import 'package:extr_system_core/extr_system_core.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   test('EXTR2 round-trip uses authenticated encryption', () async {
@@ -208,5 +209,39 @@ void main() {
       () => ExtrArchive.extractAndVerify(tampered),
       throwsA(anyOf(isA<FormatException>(), isA<ArchiveException>())),
     );
+  });
+
+  test('public UI contract exposes versioned light and dark themes', () {
+    final light = ExtrLook.light();
+    final dark = ExtrLook.dark();
+
+    expect(light.useMaterial3, isTrue);
+    expect(light.brightness, Brightness.light);
+    expect(dark.brightness, Brightness.dark);
+    expect(ExtrLook.garnet, isNot(ExtrLook.cobalt));
+  });
+
+  testWidgets('public UI contract renders frame, card and status badge', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ExtrLook.light(),
+        home: ExtrFrame(
+          child: ExtrCard(
+            padding: const EdgeInsets.all(16),
+            child: const ExtrStatusBadge(
+              icon: Icons.check,
+              label: 'Sikeres',
+              color: Colors.green,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byType(ExtrFrame), findsOneWidget);
+    expect(find.byType(ExtrCard), findsOneWidget);
+    expect(find.bySemanticsLabel('Sikeres'), findsOneWidget);
   });
 }
