@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -10,6 +9,29 @@ enum ExtrPdfOrientation { portrait, landscape }
 /// Shared report generator. Modules supply content and select a profile; the
 /// Shell and standalone applications receive the same document structure.
 abstract final class ExtrPdfEngine {
+  static pw.ThemeData? _defaultTheme;
+
+  /// Loads the shared Unicode-capable PDF theme shipped by Core.
+  static Future<pw.ThemeData> defaultTheme() async {
+    if (_defaultTheme != null) return _defaultTheme!;
+    final regular = pw.Font.ttf(
+      await rootBundle.load(
+        'packages/extr_system_core/assets/fonts/Roboto-Regular.ttf',
+      ),
+    );
+    final medium = pw.Font.ttf(
+      await rootBundle.load(
+        'packages/extr_system_core/assets/fonts/Roboto-Medium.ttf',
+      ),
+    );
+    return _defaultTheme = pw.ThemeData.withFont(
+      base: regular,
+      bold: medium,
+      italic: regular,
+      boldItalic: medium,
+    );
+  }
+
   static Future<Uint8List> report({
     required String title,
     required String moduleId,
@@ -22,7 +44,7 @@ abstract final class ExtrPdfEngine {
     final document = pw.Document(
       title: title,
       creator: 'ExtrSystem',
-      theme: theme,
+      theme: theme ?? await defaultTheme(),
     );
     final pageFormat = orientation == ExtrPdfOrientation.landscape
         ? PdfPageFormat.a4.landscape

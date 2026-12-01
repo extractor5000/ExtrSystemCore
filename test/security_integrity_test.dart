@@ -281,4 +281,19 @@ void main() {
       expect(landscape.length, isNot(portrait.length));
     },
   );
+
+  test(
+    'shared PDF engine embeds the Unicode-capable Core font by default',
+    () async {
+      final pdf = await ExtrPdfEngine.report(
+        title: 'Magyar PDF',
+        moduleId: 'core',
+        lines: const ['Árvíztűrő tükörfúrógép'],
+      );
+      final source = latin1.decode(pdf, allowInvalid: true);
+
+      expect(source, contains('/FontFile2'));
+      expect(source, contains('/Type/FontDescriptor'));
+    },
+  );
 }
