@@ -201,6 +201,13 @@ void main() {
     );
   });
 
+  test('backup restore rejects empty input before archive decoding', () {
+    expect(
+      () => ExtrBackup.restore(Uint8List(0)),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
   test('document variants keep checksums and original identity', () {
     final original = ExtrDocumentVariant(
       kind: ExtrDocumentVariantKind.original,
