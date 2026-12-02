@@ -16,7 +16,7 @@ void main() {
 
       expect(report.protocolVersion, 1);
       expect(report.passed, isTrue, reason: report.encodeJson());
-      expect(report.toJson()['checks'], hasLength(5));
+      expect(report.toJson()['checks'], hasLength(8));
       expect(report.encodeJson(), contains('"passed":true'));
     },
   );

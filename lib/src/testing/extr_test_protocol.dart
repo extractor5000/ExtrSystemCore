@@ -3,8 +3,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import '../archive/extr_archive.dart';
+import '../backup/extr_backup.dart';
 import '../diagnostics/extr_diagnostics.dart';
 import '../documents/extr_image_pipeline.dart';
+import '../export/extr_export.dart';
+import '../handoff/extr_handoff.dart';
+import '../import/extr_import.dart';
 import '../integrity/sha256_integrity.dart';
 import '../pdf/extr_pdf_design.dart';
 import '../pdf/extr_pdf_engine.dart';
@@ -112,6 +117,66 @@ abstract final class ExtrTestProtocol {
           throw StateError('SHA-256 visszaellenőrzés sikertelen.');
         }
         return 'SHA-256 round-trip rendben';
+      }),
+      await _check('core.archive-backup', () {
+        final payload = Uint8List.fromList(utf8.encode('$moduleId|backup'));
+        final backup = ExtrBackup.create(
+          moduleId: moduleId,
+          files: {'runs/payload.txt': payload},
+        );
+        final restored = ExtrBackup.restore(backup, moduleId: moduleId);
+        if (!ExtrSha256.matches(
+          restored['runs/payload.txt']!,
+          ExtrSha256.bytes(payload),
+        )) {
+          throw StateError('A backup checksumja eltér.');
+        }
+        final archive = ExtrArchive.create(
+          report: payload,
+          files: {'runs/payload.txt': payload},
+          metadata: {'moduleId': moduleId},
+        );
+        final extracted = ExtrArchive.extractAndVerify(archive);
+        if (extracted['runs/payload.txt'] == null) {
+          throw StateError('Az archive fájl hiányzik.');
+        }
+        return 'Archive és Backup/Restore rendben';
+      }),
+      await _check('core.import-export', () {
+        final jsonBytes = ExtrExport.json({'moduleId': moduleId, 'ok': true});
+        final csvBytes = ExtrExport.csv([
+          ['module', 'value'],
+          [moduleId, 'ok'],
+        ]);
+        final zipBytes = ExtrExport.zip(
+          report: jsonBytes,
+          files: {'runs/data.csv': csvBytes},
+          metadata: {'moduleId': moduleId},
+        );
+        final decoded = ExtrImport.json(jsonBytes);
+        final csv = ExtrImport.csv(csvBytes);
+        final files = ExtrImport.zip(zipBytes);
+        if (decoded is! Map ||
+            decoded['ok'] != true ||
+            csv.length != 2 ||
+            files['runs/data.csv'] == null) {
+          throw StateError('Az Import/Export round-trip eltér.');
+        }
+        return 'JSON/CSV/ZIP Import/Export rendben';
+      }),
+      await _check('core.handoff', () {
+        final envelope = ExtrHandoffEnvelope(
+          source: moduleId,
+          target: 'extr-system-shell',
+          type: 'core-contract-probe',
+          payload: {'protocolVersion': protocolVersion},
+        );
+        final restored = ExtrHandoffEnvelope.fromBytes(envelope.toBytes());
+        if (restored.source != moduleId ||
+            restored.target != 'extr-system-shell') {
+          throw StateError('A handoff envelope célja eltér.');
+        }
+        return 'Handoff envelope és integritás rendben';
       }),
       await _check('core.image-pipeline', () {
         final original = Uint8List.fromList(
