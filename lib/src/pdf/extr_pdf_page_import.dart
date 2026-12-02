@@ -16,8 +16,14 @@ abstract final class ExtrPdfPageImport {
     _requirePdf(pdfBytes);
     final engine = Pdf();
     try {
-      final info = await engine.info(PdfInput(MemorySource(pdfBytes)));
-      return info.pageCount;
+      try {
+        final info = await engine.info(PdfInput(MemorySource(pdfBytes)));
+        return info.pageCount;
+      } catch (error) {
+        throw FormatException(
+          'Érvénytelen vagy olvashatatlan PDF-bemenet: $error',
+        );
+      }
     } finally {
       await engine.dispose();
     }
@@ -36,12 +42,18 @@ abstract final class ExtrPdfPageImport {
     final engine = Pdf();
     final output = MemorySink();
     try {
-      await engine.rewrite(PdfInput(MemorySource(documentBytes)), output, (
-        editor,
-      ) async {
-        await editor.appendPages(PdfInput(MemorySource(attachmentBytes)));
-      });
-      return output.takeBytes();
+      try {
+        await engine.rewrite(PdfInput(MemorySource(documentBytes)), output, (
+          editor,
+        ) async {
+          await editor.appendPages(PdfInput(MemorySource(attachmentBytes)));
+        });
+        return output.takeBytes();
+      } catch (error) {
+        throw FormatException(
+          'Érvénytelen vagy olvashatatlan PDF-oldal: $error',
+        );
+      }
     } finally {
       await engine.dispose();
     }

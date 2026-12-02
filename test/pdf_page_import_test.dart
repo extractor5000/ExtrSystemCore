@@ -48,4 +48,20 @@ void main() {
       throwsA(isA<FormatException>()),
     );
   });
+
+  test('normalizes malformed PDF errors for page count and append', () async {
+    final malformed = Uint8List.fromList(<int>[37, 80, 68, 70, 45, 49]);
+
+    await expectLater(
+      ExtrPdfPageImport.pageCount(malformed),
+      throwsA(isA<FormatException>()),
+    );
+    await expectLater(
+      ExtrPdfPageImport.appendPdfPages(
+        documentBytes: malformed,
+        attachmentBytes: malformed,
+      ),
+      throwsA(isA<FormatException>()),
+    );
+  });
 }
