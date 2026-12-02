@@ -16,5 +16,6 @@ export 'src/pdf/extr_pdf_design.dart';
 export 'src/pdf/extr_pdf_engine.dart';
 export 'src/pdf/extr_pdf_page_import.dart';
 export 'src/storage/extr_storage.dart';
+export 'src/testing/extr_test_protocol.dart';
 export 'src/export/extr_export.dart';
 export 'src/ui/extr_ui.dart';
