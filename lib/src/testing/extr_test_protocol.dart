@@ -14,6 +14,7 @@ import '../integrity/sha256_integrity.dart';
 import '../pdf/extr_pdf_design.dart';
 import '../pdf/extr_pdf_engine.dart';
 import '../storage/extr_storage.dart';
+import '../ui/extr_ui_contract.dart';
 
 /// A Shell és a standalone modulok közös, külső buildből hívható tesztkapuja.
 ///
@@ -43,12 +44,14 @@ final class ExtrTestReport {
     required this.moduleId,
     required this.version,
     required this.checks,
+    this.uiContract = ExtrUiContract.current,
   });
 
   final int protocolVersion;
   final String moduleId;
   final String version;
   final List<ExtrTestCheck> checks;
+  final String uiContract;
 
   bool get passed => checks.every((check) => check.passed);
 
@@ -56,6 +59,7 @@ final class ExtrTestReport {
     'protocolVersion': protocolVersion,
     'moduleId': moduleId,
     'version': version,
+    'uiContract': uiContract,
     'passed': passed,
     'checks': [for (final check in checks) check.toJson()],
   };
@@ -81,11 +85,13 @@ abstract final class ExtrTestProtocol {
     required String moduleId,
     required String version,
     Future<String?> Function()? moduleProbe,
+    String uiContract = ExtrUiContract.current,
   }) async {
     final report = await runCore(
       moduleId: moduleId,
       version: version,
       moduleProbe: moduleProbe,
+      uiContract: uiContract,
     );
     stdout.writeln(
       jsonRequested(args) ? report.encodeJson() : report.summary(),
@@ -98,6 +104,7 @@ abstract final class ExtrTestProtocol {
     required String version,
     Future<String?> Function()? moduleProbe,
     bool includeStorage = true,
+    String uiContract = ExtrUiContract.current,
   }) async {
     final checks = <ExtrTestCheck>[
       await _check('core.diagnostics', () {
@@ -230,6 +237,7 @@ abstract final class ExtrTestProtocol {
       protocolVersion: protocolVersion,
       moduleId: moduleId,
       version: version,
+      uiContract: uiContract,
       checks: checks,
     );
   }

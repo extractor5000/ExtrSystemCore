@@ -15,6 +15,7 @@ void main() {
       );
 
       expect(report.protocolVersion, 1);
+      expect(report.uiContract, ExtrUiContract.v150);
       expect(report.passed, isTrue, reason: report.encodeJson());
       expect(report.toJson()['checks'], hasLength(8));
       expect(report.encodeJson(), contains('"passed":true'));

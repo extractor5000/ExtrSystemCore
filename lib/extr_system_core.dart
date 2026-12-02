@@ -19,3 +19,4 @@ export 'src/storage/extr_storage.dart';
 export 'src/testing/extr_test_protocol.dart';
 export 'src/export/extr_export.dart';
 export 'src/ui/extr_ui.dart';
+export 'src/ui/extr_ui_contract.dart';
