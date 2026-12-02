@@ -77,6 +77,53 @@ void main() {
     },
   );
 
+  test('malformed stored keys fail deterministically', () async {
+    final store = MemoryExtrKeyStore();
+    await store.write(
+      'extr_system.security.malformed.v1',
+      Uint8List.fromList(List<int>.filled(16, 7)),
+    );
+    final engine = ExtrSecurityEngine(moduleId: 'malformed', keyStore: store);
+
+    expect(
+      () => engine.openText('EXTR2.malformed.1.invalid.invalid'),
+      throwsA(isA<ExtrSecurityException>()),
+    );
+  });
+
+  test('tampered EXTR2 payload is rejected without plaintext fallback', () async {
+    final engine = ExtrSecurityEngine(
+      moduleId: 'tamper',
+      keyStore: MemoryExtrKeyStore(),
+    );
+    final sealed = await engine.sealText('integritás');
+    final parts = sealed.split('.');
+    final payload = parts[4].isEmpty
+        ? 'A'
+        : '${parts[4].substring(0, parts[4].length - 1)}A';
+    final tampered = [...parts.take(4), payload].join('.');
+
+    expect(
+      () => engine.openText(tampered),
+      throwsA(isA<ExtrSecurityException>()),
+    );
+  });
+
+  test('failed key rotation leaves the original key usable', () async {
+    final store = MemoryExtrKeyStore();
+    final engine = ExtrSecurityEngine(moduleId: 'atomic', keyStore: store);
+    final original = await engine.sealText('megőrzött adat');
+
+    expect(
+      () => engine.rotateKey([
+        (name: 'valid', value: Uint8List.fromList(utf8.encode(original))),
+        (name: 'invalid', value: Uint8List.fromList(utf8.encode('broken'))),
+      ]),
+      throwsA(isA<ExtrSecurityException>()),
+    );
+    expect(await engine.openText(original), 'megőrzött adat');
+  });
+
   test('SHA-256 is deterministic', () {
     expect(
       ExtrSha256.text('hello'),
