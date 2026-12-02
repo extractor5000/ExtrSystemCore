@@ -45,6 +45,7 @@ final class ExtrTestReport {
     required this.version,
     required this.checks,
     this.uiContract = ExtrUiContract.current,
+    this.coreVersion = ExtrUiContract.coreVersion,
   });
 
   final int protocolVersion;
@@ -52,6 +53,7 @@ final class ExtrTestReport {
   final String version;
   final List<ExtrTestCheck> checks;
   final String uiContract;
+  final String coreVersion;
 
   bool get passed => checks.every((check) => check.passed);
 
@@ -60,6 +62,7 @@ final class ExtrTestReport {
     'moduleId': moduleId,
     'version': version,
     'uiContract': uiContract,
+    'coreVersion': coreVersion,
     'passed': passed,
     'checks': [for (final check in checks) check.toJson()],
   };
@@ -67,7 +70,7 @@ final class ExtrTestReport {
   String encodeJson() => jsonEncode(toJson());
 
   String summary() =>
-      '$moduleId $version: ${passed ? 'PASSED' : 'FAILED'} '
+      '$moduleId $version (Core $coreVersion): ${passed ? 'PASSED' : 'FAILED'} '
       '(${checks.where((check) => check.passed).length}/${checks.length})';
 }
 
@@ -86,12 +89,14 @@ abstract final class ExtrTestProtocol {
     required String version,
     Future<String?> Function()? moduleProbe,
     String uiContract = ExtrUiContract.current,
+    String coreVersion = ExtrUiContract.coreVersion,
   }) async {
     final report = await runCore(
       moduleId: moduleId,
       version: version,
       moduleProbe: moduleProbe,
       uiContract: uiContract,
+      coreVersion: coreVersion,
     );
     stdout.writeln(
       jsonRequested(args) ? report.encodeJson() : report.summary(),
@@ -105,6 +110,7 @@ abstract final class ExtrTestProtocol {
     Future<String?> Function()? moduleProbe,
     bool includeStorage = true,
     String uiContract = ExtrUiContract.current,
+    String coreVersion = ExtrUiContract.coreVersion,
   }) async {
     final checks = <ExtrTestCheck>[
       await _check('core.diagnostics', () {
@@ -238,6 +244,7 @@ abstract final class ExtrTestProtocol {
       moduleId: moduleId,
       version: version,
       uiContract: uiContract,
+      coreVersion: coreVersion,
       checks: checks,
     );
   }

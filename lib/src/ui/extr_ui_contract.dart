@@ -4,6 +4,7 @@
 /// the v2.0.0 UI migration begins; it is deliberately not inferred from a
 /// package version so every consumer changes in the same migration.
 abstract final class ExtrUiContract {
+  static const coreVersion = '0.3.0';
   static const v150 = 'extrsystem.ui.v150';
   static const v2 = 'extrsystem.ui.v2';
   static const compatible = 'extrsystem.ui.compatible';
