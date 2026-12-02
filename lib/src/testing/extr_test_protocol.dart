@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import '../diagnostics/extr_diagnostics.dart';
@@ -69,6 +70,23 @@ abstract final class ExtrTestProtocol {
 
   static bool jsonRequested(Iterable<String> args) =>
       args.any((arg) => arg == '--json');
+
+  static Future<void> runCli({
+    required Iterable<String> args,
+    required String moduleId,
+    required String version,
+    Future<String?> Function()? moduleProbe,
+  }) async {
+    final report = await runCore(
+      moduleId: moduleId,
+      version: version,
+      moduleProbe: moduleProbe,
+    );
+    stdout.writeln(
+      jsonRequested(args) ? report.encodeJson() : report.summary(),
+    );
+    exitCode = report.passed ? 0 : 1;
+  }
 
   static Future<ExtrTestReport> runCore({
     required String moduleId,
