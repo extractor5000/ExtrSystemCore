@@ -14,6 +14,7 @@ dependencies:
     sdk: flutter
   material_ui: ^1.11.1
   flutter_secure_storage: ^11.2.0
+  image: ^4.13.1
   path_provider: ^2.1.5
   pdf: ^3.13.1
   pdf_manipulator: 6.0.2
