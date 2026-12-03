@@ -10,7 +10,13 @@ void main() {
     () {
       expect(
         () => ExtrImport.text(Uint8List(0)),
-        throwsA(isA<FormatException>()),
+        throwsA(
+          isA<ExtrDocumentException>().having(
+            (error) => error.code,
+            'code',
+            'INPUT_EMPTY',
+          ),
+        ),
       );
       expect(
         () => ExtrImport.json(Uint8List(0)),
