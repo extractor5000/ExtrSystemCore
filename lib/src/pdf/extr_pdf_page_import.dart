@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:pdf_manipulator/pdf_manipulator.dart';
 
 import '../documents/extr_input_policy.dart';
+import '../documents/extr_document_error.dart';
 
 /// Native PDF page operations shared by the Shell and standalone modules.
 ///
@@ -21,11 +22,13 @@ abstract final class ExtrPdfPageImport {
         return info.pageCount;
       } catch (error) {
         if (_isUnavailable(error)) {
-          throw const FormatException(
+          throw const ExtrDocumentException(
+            'PDF_NATIVE_UNAVAILABLE',
             'A natív PDF-motor ezen a platformon nem érhető el.',
           );
         }
-        throw FormatException(
+        throw ExtrDocumentException(
+          'PDF_INVALID_INPUT',
           'Érvénytelen vagy olvashatatlan PDF-bemenet: $error',
         );
       }
@@ -56,11 +59,13 @@ abstract final class ExtrPdfPageImport {
         return output.takeBytes();
       } catch (error) {
         if (_isUnavailable(error)) {
-          throw const FormatException(
+          throw const ExtrDocumentException(
+            'PDF_NATIVE_UNAVAILABLE',
             'A natív PDF-motor ezen a platformon nem érhető el.',
           );
         }
-        throw FormatException(
+        throw ExtrDocumentException(
+          'PDF_INVALID_PAGE',
           'Érvénytelen vagy olvashatatlan PDF-oldal: $error',
         );
       }
@@ -76,7 +81,10 @@ abstract final class ExtrPdfPageImport {
         bytes[2] != 0x44 ||
         bytes[3] != 0x46 ||
         bytes[4] != 0x2D) {
-      throw const FormatException('Érvénytelen PDF-bájtsorozat.');
+      throw const ExtrDocumentException(
+        'PDF_INVALID_INPUT',
+        'Érvénytelen PDF-bájtsorozat.',
+      );
     }
   }
 

@@ -50,18 +50,22 @@ void main() {
   });
 
   test('normalizes malformed PDF errors for page count and append', () async {
-    final malformed = Uint8List.fromList(<int>[37, 80, 68, 70, 45, 49]);
+    final malformed = Uint8List.fromList(<int>[1, 2, 3]);
 
-    await expectLater(
-      ExtrPdfPageImport.pageCount(malformed),
-      throwsA(isA<FormatException>()),
-    );
-    await expectLater(
-      ExtrPdfPageImport.appendPdfPages(
+    try {
+      await ExtrPdfPageImport.pageCount(malformed);
+      fail('Expected a coded PDF error.');
+    } on ExtrDocumentException catch (error) {
+      expect(error.code, 'PDF_INVALID_INPUT');
+    }
+    try {
+      await ExtrPdfPageImport.appendPdfPages(
         documentBytes: malformed,
         attachmentBytes: malformed,
-      ),
-      throwsA(isA<FormatException>()),
-    );
+      );
+      fail('Expected a coded PDF error.');
+    } on ExtrDocumentException catch (error) {
+      expect(error.code, 'PDF_INVALID_INPUT');
+    }
   });
 }

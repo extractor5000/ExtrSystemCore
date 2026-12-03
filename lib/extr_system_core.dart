@@ -10,6 +10,7 @@ export 'src/diagnostics/extr_diagnostics.dart';
 export 'src/documents/extr_document.dart';
 export 'src/documents/extr_document_layout.dart';
 export 'src/documents/extr_input_policy.dart';
+export 'src/documents/extr_document_error.dart';
 export 'src/documents/extr_image_pipeline.dart';
 export 'src/handoff/extr_handoff.dart';
 export 'src/import/extr_import.dart';
