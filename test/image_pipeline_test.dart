@@ -24,4 +24,17 @@ void main() {
       throwsA(isA<FormatException>()),
     );
   });
+
+  test('rejects empty and oversized images before decoding', () {
+    expect(
+      () => ExtrImagePipeline.normalize(Uint8List(0)),
+      throwsA(isA<FormatException>()),
+    );
+    expect(
+      () => ExtrImagePipeline.normalize(
+        Uint8List(ExtrInputPolicy.maxImportBytes + 1),
+      ),
+      throwsA(isA<FormatException>()),
+    );
+  });
 }
