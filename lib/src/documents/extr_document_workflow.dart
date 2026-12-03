@@ -254,21 +254,44 @@ abstract final class ExtrDocumentWorkflow {
         'Hibás melléklet-tördelési állapot.',
       );
     }
+    final nativePageCount = raw['nativePdfPageCount'];
+    if (nativePageCount != null &&
+        (nativePageCount is! int || nativePageCount < 1)) {
+      throw const ExtrDocumentException(
+        'DOCUMENT_SNAPSHOT_INVALID',
+        'Hibás natív PDF-oldalszám-metaadat.',
+      );
+    }
+    final parts = <ExtrDocumentPart>[];
+    if (splitParts is List) {
+      for (final item in splitParts) {
+        if (item is! Map ||
+            item['index'] is! int ||
+            item['total'] is! int ||
+            item['label'] is! String ||
+            (item['index'] as int) < 1 ||
+            (item['total'] as int) < (item['index'] as int)) {
+          throw const ExtrDocumentException(
+            'DOCUMENT_SNAPSHOT_INVALID',
+            'Hibás melléklet-tördelési állapot.',
+          );
+        }
+        parts.add(
+          ExtrDocumentPart(
+            index: item['index'] as int,
+            total: item['total'] as int,
+            label: item['label'] as String,
+          ),
+        );
+      }
+    }
     return ExtrAttachment(
       id: raw['id'] as String,
       fileName: raw['fileName'] as String,
       bytes: bytes,
       kind: ExtrAttachmentKind.values.byName(raw['kind'] as String),
-      nativePdfPageCount: raw['nativePdfPageCount'] as int?,
-      splitParts: [
-        if (splitParts is List)
-          for (final item in splitParts)
-            ExtrDocumentPart(
-              index: (item as Map<String, dynamic>)['index'] as int,
-              total: item['total'] as int,
-              label: item['label'] as String,
-            ),
-      ],
+      nativePdfPageCount: nativePageCount as int?,
+      splitParts: parts,
     );
   }
 }
