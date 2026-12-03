@@ -12,6 +12,7 @@ export 'src/documents/extr_document_layout.dart';
 export 'src/documents/extr_input_policy.dart';
 export 'src/documents/extr_document_error.dart';
 export 'src/documents/extr_image_pipeline.dart';
+export 'src/documents/extr_document_workflow.dart';
 export 'src/handoff/extr_handoff.dart';
 export 'src/import/extr_import.dart';
 export 'src/pdf/extr_pdf_design.dart';
