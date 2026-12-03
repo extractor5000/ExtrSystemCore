@@ -20,6 +20,11 @@ abstract final class ExtrPdfPageImport {
         final info = await engine.info(PdfInput(MemorySource(pdfBytes)));
         return info.pageCount;
       } catch (error) {
+        if (_isUnavailable(error)) {
+          throw const FormatException(
+            'A natív PDF-motor ezen a platformon nem érhető el.',
+          );
+        }
         throw FormatException(
           'Érvénytelen vagy olvashatatlan PDF-bemenet: $error',
         );
@@ -50,6 +55,11 @@ abstract final class ExtrPdfPageImport {
         });
         return output.takeBytes();
       } catch (error) {
+        if (_isUnavailable(error)) {
+          throw const FormatException(
+            'A natív PDF-motor ezen a platformon nem érhető el.',
+          );
+        }
         throw FormatException(
           'Érvénytelen vagy olvashatatlan PDF-oldal: $error',
         );
@@ -69,4 +79,8 @@ abstract final class ExtrPdfPageImport {
       throw const FormatException('Érvénytelen PDF-bájtsorozat.');
     }
   }
+
+  static bool _isUnavailable(Object error) =>
+      error.toString().contains('Couldn\'t resolve native function') ||
+      error.toString().contains('Failed to load dynamic library');
 }
