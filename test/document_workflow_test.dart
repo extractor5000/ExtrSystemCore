@@ -43,4 +43,26 @@ void main() {
       ),
     );
   });
+
+  test('workflow snapshot restores and rejects checksum tampering', () {
+    final result = ExtrDocumentWorkflow.importText(
+      id: 'doc-3',
+      fileName: 'saved.txt',
+      bytes: Uint8List.fromList(utf8.encode('saved')),
+      source: ExtrDocumentInputSource.file,
+    );
+    final restored = ExtrDocumentWorkflowResult.fromBytes(result.toBytes());
+    expect(
+      restored.document.original.checksum,
+      result.document.original.checksum,
+    );
+    expect(restored.source, ExtrDocumentInputSource.file);
+
+    final tampered = result.toBytes();
+    tampered[tampered.length - 2] ^= 1;
+    expect(
+      () => ExtrDocumentWorkflowResult.fromBytes(tampered),
+      throwsA(isA<ExtrDocumentException>()),
+    );
+  });
 }

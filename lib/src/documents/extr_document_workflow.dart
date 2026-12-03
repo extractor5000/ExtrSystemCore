@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'extr_document.dart';
 import 'extr_document_layout.dart';
 import 'extr_image_pipeline.dart';
 import 'extr_input_policy.dart';
+import '../integrity/sha256_integrity.dart';
+import 'extr_document_error.dart';
 
 enum ExtrDocumentInputSource { file, gallery, camera, clipboard }
 
@@ -19,6 +22,25 @@ final class ExtrDocumentWorkflowResult {
   final ExtrDocumentInputSource source;
   final List<ExtrAttachment> attachments;
   final ExtrAttachmentSummary summary;
+
+  Uint8List toBytes() => Uint8List.fromList(
+    utf8.encode(jsonEncode(ExtrDocumentWorkflow._encode(this))),
+  );
+
+  static ExtrDocumentWorkflowResult fromBytes(Uint8List bytes) {
+    try {
+      final value = jsonDecode(utf8.decode(bytes, allowMalformed: false));
+      if (value is! Map<String, dynamic>) throw const FormatException();
+      return ExtrDocumentWorkflow._decode(value);
+    } on ExtrDocumentException {
+      rethrow;
+    } catch (_) {
+      throw const ExtrDocumentException(
+        'DOCUMENT_SNAPSHOT_INVALID',
+        'A dokumentum mentési állapota nem olvasható.',
+      );
+    }
+  }
 }
 
 /// Shared import, image-normalization, pagination and attachment-summary flow.
@@ -89,6 +111,144 @@ abstract final class ExtrDocumentWorkflow {
       source: source,
       attachments: items,
       summary: ExtrAttachmentSummary.from(items),
+    );
+  }
+
+  static Map<String, Object?> _encode(ExtrDocumentWorkflowResult result) => {
+    'version': 1,
+    'source': result.source.name,
+    'document': {
+      'id': result.document.id,
+      'fileName': result.document.fileName,
+      'original': _variant(result.document.original),
+      'display': result.document.display == null
+          ? null
+          : _variant(result.document.display!),
+      'parts': [
+        for (final part in result.document.parts)
+          {'index': part.index, 'total': part.total, 'label': part.label},
+      ],
+    },
+    'attachments': [
+      for (final item in result.attachments)
+        {
+          'id': item.id,
+          'fileName': item.fileName,
+          'kind': item.kind.name,
+          'bytes': base64Encode(item.bytes),
+          'checksum': item.checksum,
+          'nativePdfPageCount': item.nativePdfPageCount,
+        },
+    ],
+  };
+
+  static Map<String, Object?> _variant(ExtrDocumentVariant variant) => {
+    'kind': variant.kind.name,
+    'bytes': base64Encode(variant.bytes),
+    'checksum': variant.checksum,
+  };
+
+  static ExtrDocumentWorkflowResult _decode(Map<String, dynamic> value) {
+    if (value['version'] != 1 || value['document'] is! Map<String, dynamic>) {
+      throw const ExtrDocumentException(
+        'DOCUMENT_SNAPSHOT_INVALID',
+        'Ismeretlen dokumentum-mentési verzió.',
+      );
+    }
+    final documentValue = value['document'] as Map<String, dynamic>;
+    final original = _decodeVariant(documentValue['original']);
+    final displayValue = documentValue['display'];
+    final partsValue = documentValue['parts'];
+    if (documentValue['id'] is! String ||
+        documentValue['fileName'] is! String ||
+        (displayValue != null && displayValue is! Map<String, dynamic>) ||
+        partsValue is! List) {
+      throw const ExtrDocumentException(
+        'DOCUMENT_SNAPSHOT_INVALID',
+        'Hiányos dokumentum-mentési állapot.',
+      );
+    }
+    final document = ExtrDocumentRecord(
+      id: documentValue['id'] as String,
+      fileName: documentValue['fileName'] as String,
+      original: original,
+      display: displayValue == null
+          ? null
+          : _decodeVariant(displayValue as Map<String, dynamic>),
+      parts: [
+        for (final item in partsValue)
+          ExtrDocumentPart(
+            index: (item as Map<String, dynamic>)['index'] as int,
+            total: item['total'] as int,
+            label: item['label'] as String,
+          ),
+      ],
+    );
+    final attachmentValues = value['attachments'];
+    if (attachmentValues is! List || value['source'] is! String) {
+      throw const ExtrDocumentException(
+        'DOCUMENT_SNAPSHOT_INVALID',
+        'Hiányos melléklet-mentési állapot.',
+      );
+    }
+    final source = ExtrDocumentInputSource.values.byName(
+      value['source'] as String,
+    );
+    final attachments = [
+      for (final raw in attachmentValues)
+        _decodeAttachment(raw as Map<String, dynamic>),
+    ];
+    return _result(document, source, attachments);
+  }
+
+  static ExtrDocumentVariant _decodeVariant(Object? raw) {
+    if (raw is! Map<String, dynamic> ||
+        raw['kind'] is! String ||
+        raw['bytes'] is! String ||
+        raw['checksum'] is! String) {
+      throw const ExtrDocumentException(
+        'DOCUMENT_SNAPSHOT_INVALID',
+        'Hiányos dokumentumváltozat.',
+      );
+    }
+    final bytes = Uint8List.fromList(base64Decode(raw['bytes'] as String));
+    final checksum = ExtrSha256.bytes(bytes);
+    if (checksum != raw['checksum']) {
+      throw const ExtrDocumentException(
+        'DOCUMENT_CHECKSUM_MISMATCH',
+        'A dokumentumváltozat checksumja nem egyezik.',
+      );
+    }
+    return ExtrDocumentVariant(
+      kind: ExtrDocumentVariantKind.values.byName(raw['kind'] as String),
+      bytes: bytes,
+    );
+  }
+
+  static ExtrAttachment _decodeAttachment(Map<String, dynamic> raw) {
+    if (raw['id'] is! String ||
+        raw['fileName'] is! String ||
+        raw['kind'] is! String ||
+        raw['bytes'] is! String ||
+        raw['checksum'] is! String) {
+      throw const ExtrDocumentException(
+        'DOCUMENT_SNAPSHOT_INVALID',
+        'Hiányos melléklet-mentési állapot.',
+      );
+    }
+    final bytes = Uint8List.fromList(base64Decode(raw['bytes'] as String));
+    if (ExtrSha256.bytes(bytes) != raw['checksum']) {
+      throw const ExtrDocumentException(
+        'DOCUMENT_CHECKSUM_MISMATCH',
+        'A melléklet checksumja nem egyezik.',
+      );
+    }
+    return ExtrAttachment(
+      id: raw['id'] as String,
+      fileName: raw['fileName'] as String,
+      bytes: bytes,
+      kind: ExtrAttachmentKind.values.byName(raw['kind'] as String),
+      nativePdfPageCount: raw['nativePdfPageCount'] as int?,
     );
   }
 }
