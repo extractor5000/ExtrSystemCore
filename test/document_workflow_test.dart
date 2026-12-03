@@ -50,6 +50,18 @@ void main() {
       fileName: 'saved.txt',
       bytes: Uint8List.fromList(utf8.encode('saved')),
       source: ExtrDocumentInputSource.file,
+      attachments: [
+        ExtrAttachment(
+          id: 'split',
+          fileName: 'pages.txt',
+          bytes: Uint8List.fromList(utf8.encode('pages')),
+          kind: ExtrAttachmentKind.document,
+          splitParts: const [
+            ExtrDocumentPart(index: 1, total: 2, label: '1 / 2'),
+            ExtrDocumentPart(index: 2, total: 2, label: '2 / 2'),
+          ],
+        ),
+      ],
     );
     final restored = ExtrDocumentWorkflowResult.fromBytes(result.toBytes());
     expect(
@@ -57,6 +69,7 @@ void main() {
       result.document.original.checksum,
     );
     expect(restored.source, ExtrDocumentInputSource.file);
+    expect(restored.summary.splitParts, 2);
 
     final tampered = result.toBytes();
     tampered[tampered.length - 2] ^= 1;

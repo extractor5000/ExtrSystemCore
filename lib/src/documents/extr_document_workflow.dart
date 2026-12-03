@@ -138,6 +138,10 @@ abstract final class ExtrDocumentWorkflow {
           'bytes': base64Encode(item.bytes),
           'checksum': item.checksum,
           'nativePdfPageCount': item.nativePdfPageCount,
+          'splitParts': [
+            for (final part in item.splitParts)
+              {'index': part.index, 'total': part.total, 'label': part.label},
+          ],
         },
     ],
   };
@@ -243,12 +247,28 @@ abstract final class ExtrDocumentWorkflow {
         'A melléklet checksumja nem egyezik.',
       );
     }
+    final splitParts = raw['splitParts'];
+    if (splitParts != null && splitParts is! List) {
+      throw const ExtrDocumentException(
+        'DOCUMENT_SNAPSHOT_INVALID',
+        'Hibás melléklet-tördelési állapot.',
+      );
+    }
     return ExtrAttachment(
       id: raw['id'] as String,
       fileName: raw['fileName'] as String,
       bytes: bytes,
       kind: ExtrAttachmentKind.values.byName(raw['kind'] as String),
       nativePdfPageCount: raw['nativePdfPageCount'] as int?,
+      splitParts: [
+        if (splitParts is List)
+          for (final item in splitParts)
+            ExtrDocumentPart(
+              index: (item as Map<String, dynamic>)['index'] as int,
+              total: item['total'] as int,
+              label: item['label'] as String,
+            ),
+      ],
     );
   }
 }
