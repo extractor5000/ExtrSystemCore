@@ -103,8 +103,8 @@ void main() {
         : '${parts[4].substring(0, parts[4].length - 1)}A';
     final tampered = [...parts.take(4), payload].join('.');
 
-    expect(
-      () => engine.openText(tampered),
+    await expectLater(
+      engine.openText(tampered),
       throwsA(isA<ExtrSecurityException>()),
     );
   });
