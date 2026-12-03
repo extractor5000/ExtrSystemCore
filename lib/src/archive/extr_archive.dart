@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 
 import '../integrity/sha256_integrity.dart';
+import '../documents/extr_input_policy.dart';
 
 final class ExtrArchive {
   static Uint8List create({
@@ -38,6 +39,7 @@ final class ExtrArchive {
   }
 
   static Map<String, Object?> readMetadata(Uint8List bytes) {
+    ExtrInputPolicy.validateBytes(bytes, label: 'Az archívum-import');
     final decoded = ZipDecoder().decodeBytes(bytes);
     final manifestFile = decoded.findFile('manifest.json');
     if (manifestFile == null) {
@@ -51,6 +53,7 @@ final class ExtrArchive {
   }
 
   static Map<String, Uint8List> extractAndVerify(Uint8List bytes) {
+    ExtrInputPolicy.validateBytes(bytes, label: 'Az archívum-import');
     final decoded = ZipDecoder().decodeBytes(bytes);
     final manifestFile = decoded.findFile('manifest.json');
     if (manifestFile == null) {
