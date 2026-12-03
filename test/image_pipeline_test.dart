@@ -21,7 +21,13 @@ void main() {
   test('rejects invalid image bytes', () {
     expect(
       () => ExtrImagePipeline.normalize(Uint8List.fromList([1, 2, 3])),
-      throwsA(isA<FormatException>()),
+      throwsA(
+        isA<ExtrDocumentException>().having(
+          (error) => error.code,
+          'code',
+          'IMAGE_DECODE_FAILED',
+        ),
+      ),
     );
   });
 

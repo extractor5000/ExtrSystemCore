@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 
 import 'extr_document.dart';
+import 'extr_document_error.dart';
 import 'extr_input_policy.dart';
 
 /// Shared derived-image pipeline for document and attachment PDF exports.
@@ -21,7 +22,10 @@ abstract final class ExtrImagePipeline {
     }
     final decoded = img.decodeImage(original);
     if (decoded == null) {
-      throw const FormatException('A kép nem dekódolható.');
+      throw const ExtrDocumentException(
+        'IMAGE_DECODE_FAILED',
+        'A kép nem dekódolható.',
+      );
     }
     final oriented = img.bakeOrientation(decoded);
     final bounded = oriented.width > maxWidth
