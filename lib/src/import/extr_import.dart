@@ -2,9 +2,13 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../archive/extr_archive.dart';
+import '../documents/extr_input_policy.dart';
 
 abstract final class ExtrImport {
-  static String text(Uint8List bytes) => utf8.decode(bytes);
+  static String text(Uint8List bytes) {
+    ExtrInputPolicy.validateBytes(bytes, label: 'A szöveges import');
+    return utf8.decode(bytes);
+  }
 
   static Object? json(Uint8List bytes) => jsonDecode(text(bytes));
 
@@ -16,8 +20,10 @@ abstract final class ExtrImport {
     ];
   }
 
-  static Map<String, Uint8List> zip(Uint8List bytes) =>
-      ExtrArchive.extractAndVerify(bytes);
+  static Map<String, Uint8List> zip(Uint8List bytes) {
+    ExtrInputPolicy.validateBytes(bytes, label: 'A ZIP-import');
+    return ExtrArchive.extractAndVerify(bytes);
+  }
 
   static List<String> _parseCsvLine(String line) {
     final fields = <String>[];
