@@ -187,7 +187,7 @@ void main() {
   test('diagnostics redact sensitive keys but retain safe values', () {
     final diagnostics = ExtrDiagnostics.collect(
       moduleId: 'test',
-      version: '0.3.0',
+      version: 'Pre v1.50.0',
       entries: const [
         ExtrDiagnosticEntry('password', 'do-not-export'),
         ExtrDiagnosticEntry('platformLabel', 'Linux'),
