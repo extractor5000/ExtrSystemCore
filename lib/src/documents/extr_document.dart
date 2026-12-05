@@ -109,8 +109,24 @@ final class ExtrAttachmentSummary {
         0,
         (sum, item) => sum + (item.isSplit ? item.splitParts.length : 0),
       ),
-      attachmentPages: items.fold(0, (sum, item) => sum + item.pdfPageCount),
-      missing: 0,
+      attachmentPages: items.fold(
+        0,
+        (sum, item) =>
+            sum +
+            (item.kind == ExtrAttachmentKind.pdf &&
+                    item.nativePdfPageCount == null &&
+                    !item.isSplit
+                ? 0
+                : item.pdfPageCount),
+      ),
+      missing: items
+          .where(
+            (item) =>
+                item.kind == ExtrAttachmentKind.pdf &&
+                item.nativePdfPageCount == null &&
+                !item.isSplit,
+          )
+          .length,
     );
   }
 
