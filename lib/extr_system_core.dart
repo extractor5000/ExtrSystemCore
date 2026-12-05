@@ -8,6 +8,7 @@ export 'src/archive/extr_archive.dart';
 export 'src/backup/extr_backup.dart';
 export 'src/diagnostics/extr_diagnostics.dart';
 export 'src/documents/extr_document.dart';
+export 'src/documents/extr_attachment_snapshot.dart';
 export 'src/documents/extr_document_layout.dart';
 export 'src/documents/extr_input_policy.dart';
 export 'src/documents/extr_document_error.dart';
