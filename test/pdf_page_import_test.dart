@@ -68,4 +68,15 @@ void main() {
       expect(error.code, 'PDF_INVALID_INPUT');
     }
   });
+
+  test('pageCountIfAvailable preserves invalid-input errors', () async {
+    try {
+      await ExtrPdfPageImport.pageCountIfAvailable(
+        Uint8List.fromList(<int>[1, 2, 3]),
+      );
+      fail('Expected a coded PDF error.');
+    } on ExtrDocumentException catch (error) {
+      expect(error.code, 'PDF_INVALID_INPUT');
+    }
+  });
 }
