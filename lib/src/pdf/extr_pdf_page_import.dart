@@ -11,6 +11,17 @@ import '../documents/extr_document_error.dart';
 /// attachment into an image, so page geometry, text, links and vector content
 /// remain native in the resulting document.
 abstract final class ExtrPdfPageImport {
+  /// Returns the native page count when the runtime is available.
+  /// A missing runtime does not block storing a valid PDF attachment.
+  static Future<int?> pageCountIfAvailable(Uint8List pdfBytes) async {
+    try {
+      return await pageCount(pdfBytes);
+    } on ExtrDocumentException catch (error) {
+      if (error.code == 'PDF_NATIVE_UNAVAILABLE') return null;
+      rethrow;
+    }
+  }
+
   /// Reads the actual page count from a PDF byte sequence.
   static Future<int> pageCount(Uint8List pdfBytes) async {
     ExtrInputPolicy.validateBytes(pdfBytes, label: 'A PDF-bemenet');
