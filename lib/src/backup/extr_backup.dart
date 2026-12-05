@@ -30,6 +30,31 @@ final class ExtrBackup {
     return ExtrArchive.extractAndVerify(bytes);
   }
 
+  /// Restores only the requested files after verifying the complete backup.
+  ///
+  /// This is deliberately a pure selection operation: it never mutates module
+  /// state and rejects missing or unsafe paths so callers can apply the result
+  /// atomically.
+  static Map<String, Uint8List> restoreSelected(
+    Uint8List bytes,
+    Iterable<String> paths, {
+    String? moduleId,
+  }) {
+    final files = restore(bytes, moduleId: moduleId);
+    final requested = paths.toSet();
+    for (final path in requested) {
+      if (path.isEmpty || path.startsWith('/') || path.contains('..')) {
+        throw FormatException('The backup path is unsafe: $path');
+      }
+      if (!files.containsKey(path)) {
+        throw FormatException('The backup file is missing: $path');
+      }
+    }
+    return <String, Uint8List>{
+      for (final path in requested) path: files[path]!,
+    };
+  }
+
   static Map<String, Object?> metadata(String moduleId) => {
     'kind': 'extr-backup',
     'moduleId': moduleId,

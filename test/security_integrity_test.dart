@@ -91,23 +91,26 @@ void main() {
     );
   });
 
-  test('tampered EXTR2 payload is rejected without plaintext fallback', () async {
-    final engine = ExtrSecurityEngine(
-      moduleId: 'tamper',
-      keyStore: MemoryExtrKeyStore(),
-    );
-    final sealed = await engine.sealText('integritás');
-    final parts = sealed.split('.');
-    final payload = parts[4].isEmpty
-        ? 'A'
-        : '${parts[4].substring(0, parts[4].length - 1)}A';
-    final tampered = [...parts.take(4), payload].join('.');
+  test(
+    'tampered EXTR2 payload is rejected without plaintext fallback',
+    () async {
+      final engine = ExtrSecurityEngine(
+        moduleId: 'tamper',
+        keyStore: MemoryExtrKeyStore(),
+      );
+      final sealed = await engine.sealText('integritás');
+      final parts = sealed.split('.');
+      final payload = parts[4].isEmpty
+          ? 'A'
+          : '${parts[4].substring(0, parts[4].length - 1)}A';
+      final tampered = [...parts.take(4), payload].join('.');
 
-    await expectLater(
-      engine.openText(tampered),
-      throwsA(isA<ExtrSecurityException>()),
-    );
-  });
+      await expectLater(
+        engine.openText(tampered),
+        throwsA(isA<ExtrSecurityException>()),
+      );
+    },
+  );
 
   test('failed key rotation leaves the original key usable', () async {
     final store = MemoryExtrKeyStore();
@@ -254,6 +257,30 @@ void main() {
       throwsA(isA<FormatException>()),
     );
   });
+
+  test(
+    'backup selective restore verifies and returns only requested files',
+    () {
+      final backup = ExtrBackup.create(
+        moduleId: 'calendar',
+        files: {
+          'events.json': Uint8List.fromList([1, 2]),
+          'metadata.json': Uint8List.fromList([3]),
+        },
+      );
+      final selected = ExtrBackup.restoreSelected(backup, const [
+        'events.json',
+      ], moduleId: 'calendar');
+      expect(selected.keys, ['events.json']);
+      expect(selected['events.json'], orderedEquals([1, 2]));
+      expect(
+        () => ExtrBackup.restoreSelected(backup, const [
+          'missing.json',
+        ], moduleId: 'calendar'),
+        throwsA(isA<FormatException>()),
+      );
+    },
+  );
 
   test('document variants keep checksums and original identity', () {
     final original = ExtrDocumentVariant(
