@@ -7,7 +7,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('generates portrait and landscape multi-page visual samples', () async {
-    final output = Directory('/tmp/extr-core-pdf-phase3');
+    final output = Directory(
+      '${Directory.systemTemp.path}${Platform.pathSeparator}extr-core-pdf-phase3',
+    );
     await output.create(recursive: true);
     final theme = await ExtrPdfEngine.defaultTheme();
     final lines = <String>[
