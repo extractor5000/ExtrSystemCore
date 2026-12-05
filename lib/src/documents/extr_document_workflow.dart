@@ -7,6 +7,7 @@ import 'extr_image_pipeline.dart';
 import 'extr_input_policy.dart';
 import '../integrity/sha256_integrity.dart';
 import 'extr_document_error.dart';
+import '../pdf/extr_pdf_page_import.dart';
 
 enum ExtrDocumentInputSource { file, gallery, camera, clipboard }
 
@@ -96,6 +97,38 @@ abstract final class ExtrDocumentWorkflow {
       parts: const <ExtrDocumentPart>[
         ExtrDocumentPart(index: 1, total: 1, label: '1 / 1'),
       ],
+    );
+    return _result(document, source, attachments);
+  }
+
+  /// Imports a PDF without rasterizing it. Native page metadata is optional
+  /// while the platform runtime is unavailable; original bytes are preserved.
+  static Future<ExtrDocumentWorkflowResult> importPdf({
+    required String id,
+    required String fileName,
+    required Uint8List bytes,
+    required ExtrDocumentInputSource source,
+    Iterable<ExtrAttachment> attachments = const <ExtrAttachment>[],
+  }) async {
+    ExtrInputPolicy.validateBytes(bytes, label: 'A PDF-dokumentum');
+    final pageCount = await ExtrPdfPageImport.pageCountIfAvailable(bytes);
+    final document = ExtrDocumentRecord(
+      id: id,
+      fileName: fileName,
+      original: ExtrDocumentVariant(
+        kind: ExtrDocumentVariantKind.original,
+        bytes: bytes,
+      ),
+      parts: pageCount == null
+          ? const <ExtrDocumentPart>[]
+          : [
+              for (var index = 1; index <= pageCount; index++)
+                ExtrDocumentPart(
+                  index: index,
+                  total: pageCount,
+                  label: '$index / $pageCount',
+                ),
+            ],
     );
     return _result(document, source, attachments);
   }
