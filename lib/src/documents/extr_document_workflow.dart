@@ -157,6 +157,15 @@ abstract final class ExtrDocumentWorkflow {
       'display': result.document.display == null
           ? null
           : _variant(result.document.display!),
+      'corrected': result.document.corrected == null
+          ? null
+          : _variant(result.document.corrected!),
+      'pdfExport': result.document.pdfExport == null
+          ? null
+          : _variant(result.document.pdfExport!),
+      'ocr': result.document.ocr == null
+          ? null
+          : _variant(result.document.ocr!),
       'parts': [
         for (final part in result.document.parts)
           {'index': part.index, 'total': part.total, 'label': part.label},
@@ -195,10 +204,16 @@ abstract final class ExtrDocumentWorkflow {
     final documentValue = value['document'] as Map<String, dynamic>;
     final original = _decodeVariant(documentValue['original']);
     final displayValue = documentValue['display'];
+    final correctedValue = documentValue['corrected'];
+    final pdfExportValue = documentValue['pdfExport'];
+    final ocrValue = documentValue['ocr'];
     final partsValue = documentValue['parts'];
     if (documentValue['id'] is! String ||
         documentValue['fileName'] is! String ||
         (displayValue != null && displayValue is! Map<String, dynamic>) ||
+        (correctedValue != null && correctedValue is! Map<String, dynamic>) ||
+        (pdfExportValue != null && pdfExportValue is! Map<String, dynamic>) ||
+        (ocrValue != null && ocrValue is! Map<String, dynamic>) ||
         partsValue is! List) {
       throw const ExtrDocumentException(
         'DOCUMENT_SNAPSHOT_INVALID',
@@ -212,6 +227,15 @@ abstract final class ExtrDocumentWorkflow {
       display: displayValue == null
           ? null
           : _decodeVariant(displayValue as Map<String, dynamic>),
+      corrected: correctedValue == null
+          ? null
+          : _decodeVariant(correctedValue as Map<String, dynamic>),
+      pdfExport: pdfExportValue == null
+          ? null
+          : _decodeVariant(pdfExportValue as Map<String, dynamic>),
+      ocr: ocrValue == null
+          ? null
+          : _decodeVariant(ocrValue as Map<String, dynamic>),
       parts: [
         for (final item in partsValue)
           ExtrDocumentPart(
