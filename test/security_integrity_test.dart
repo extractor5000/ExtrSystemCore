@@ -241,6 +241,7 @@ void main() {
       },
     );
     expect(ExtrBackup.metadata('calendar')['kind'], 'extr-backup');
+    expect(ExtrBackup.metadata('calendar')['formatVersion'], 1);
     expect(
       () => ExtrBackup.restore(backup, moduleId: 'notepad'),
       throwsA(isA<FormatException>()),
@@ -299,6 +300,20 @@ void main() {
     expect(record.hasOriginal, isTrue);
     expect(record.ocr?.checksum, ExtrSha256.bytes(Uint8List.fromList([1, 2])));
     expect(original.checksum, ExtrSha256.bytes(Uint8List.fromList([7, 8, 9])));
+  });
+
+  test('backup restore rejects expired metadata', () {
+    final backup = ExtrBackup.create(
+      moduleId: 'calendar',
+      files: {
+        'events.json': Uint8List.fromList([1]),
+      },
+      expiresAt: DateTime.now().toUtc().subtract(const Duration(minutes: 1)),
+    );
+    expect(
+      () => ExtrBackup.restore(backup, moduleId: 'calendar'),
+      throwsA(isA<FormatException>()),
+    );
   });
 
   test('tampered archive bytes are rejected by verification', () {
